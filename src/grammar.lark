@@ -1,0 +1,39 @@
+start: statement*
+
+?statement: const_decl
+          | value
+
+const_decl: "def" NAME "=" value
+
+?value: NUMBER        -> number
+      | array
+      | const_expr
+
+array: "(" [value ("," value)*] ")"
+
+const_expr: "$" expr_item+ "$"
+
+?expr_item: NUMBER    -> expr_number
+          | FUNC_MAX  -> expr_max
+          | FUNC_MIN  -> expr_min
+          | NAME      -> expr_name
+          | OP_ADD    -> expr_add
+          | OP_SUB    -> expr_sub
+          | OP_MUL    -> expr_mul
+          | OP_DIV    -> expr_div
+
+FUNC_MAX.2: "max()"
+FUNC_MIN.2: "min()"
+NUMBER: /\d*\.\d+/
+NAME: /[a-zA-Z]+/
+
+OP_ADD: "+"
+OP_SUB: "-"
+OP_MUL: "*"
+OP_DIV: "/"
+
+COMMENT: /\/\*[\s\S]*?\*\//
+
+%import common.WS
+%ignore WS
+%ignore COMMENT
