@@ -26,7 +26,7 @@ const_expr: "$" expr_item+ "$"
 FUNC_MAX.2: "max()"
 FUNC_MIN.2: "min()"
 NUMBER: /\d*\.\d+/
-NAME: /[a-zA-Z]+/
+NAME: /(?!def\b)[a-zA-Z]+/
 
 OP_ADD: "+"
 OP_SUB: "-"
