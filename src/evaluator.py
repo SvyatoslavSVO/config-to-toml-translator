@@ -9,8 +9,8 @@ from lark.exceptions import VisitError
 from src.errors import ConfigSemanticError, ConfigTranslatorError
 from src.parser import parse_config
 
-ConfigValue = Union[float, list["ConfigValue"]]
-BinaryOperation = Callable[[float, float], float]
+CONFIG_VALUE = Union[float, list[Any]]
+BINARY_OPERATION = Callable[[float, float], float]
 
 MIN_UNARY_OPERANDS = 1
 MIN_BINARY_OPERANDS = 2
@@ -32,7 +32,7 @@ class _ConstDeclItem:
     """Внутреннее представление объявленной константы."""
 
     name: str
-    value: ConfigValue
+    value: CONFIG_VALUE
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,7 @@ def _safe_divide(left: float, right: float) -> float:
     return left / right
 
 
-BINARY_OPERATIONS: dict[str, BinaryOperation] = {
+BINARY_OPERATIONS: dict[str, BINARY_OPERATION] = {
     OP_ADD: lambda left, right: left + right,
     OP_SUB: lambda left, right: left - right,
     OP_MUL: lambda left, right: left * right,
@@ -72,7 +72,7 @@ def _ensure_number(value: Any, operation: str) -> float:
     return value
 
 
-def _apply_binary_op(stack: list[ConfigValue], operation: str) -> None:
+def _apply_binary_op(stack: list[CONFIG_VALUE], operation: str) -> None:
     """Выполняет бинарную арифметическую операцию над вершиной стека."""
     if len(stack) < MIN_BINARY_OPERANDS:
         raise ConfigSemanticError(
@@ -93,7 +93,7 @@ def _extract_numeric_list(values: list[Any], operation: str) -> list[float]:
     return [_ensure_number(item, operation) for item in values]
 
 
-def _apply_extrema_func(stack: list[ConfigValue], func_name: str) -> None:
+def _apply_extrema_func(stack: list[CONFIG_VALUE], func_name: str) -> None:
     """Выполняет max() или min() для массива или двух чисел со стека."""
     if len(stack) < MIN_UNARY_OPERANDS:
         raise ConfigSemanticError(
@@ -115,10 +115,10 @@ def _apply_extrema_func(stack: list[ConfigValue], func_name: str) -> None:
 
 def _evaluate_rpn(
     tokens: list[_ExprToken],
-    constants: dict[str, ConfigValue],
-) -> ConfigValue:
+    constants: dict[str, CONFIG_VALUE],
+) -> CONFIG_VALUE:
     """Вычисляет постфиксное выражение на стеке и возвращает результат."""
-    stack: list[ConfigValue] = []
+    stack: list[CONFIG_VALUE] = []
     for item in tokens:
         if item.kind == "number":
             stack.append(item.value)
@@ -146,13 +146,13 @@ class ConfigTransformer(Transformer[Token, Any]):
     def __init__(self) -> None:
         """Инициализирует пустую таблицу объявленных констант."""
         super().__init__()
-        self._constants: dict[str, ConfigValue] = {}
+        self._constants: dict[str, CONFIG_VALUE] = {}
 
     def number(self, items: list[Token]) -> float:
         """Преобразует токен числа в float."""
         return float(str(items[0]))
 
-    def array(self, items: list[ConfigValue]) -> list[ConfigValue]:
+    def array(self, items: list[CONFIG_VALUE]) -> list[CONFIG_VALUE]:
         """Преобразует узел массива в список Python."""
         return list(items)
 
@@ -188,14 +188,14 @@ class ConfigTransformer(Transformer[Token, Any]):
         """Создает вызов функции min()."""
         return _ExprToken("func", FUNC_MIN)
 
-    def const_expr(self, items: list[_ExprToken]) -> ConfigValue:
+    def const_expr(self, items: list[_ExprToken]) -> CONFIG_VALUE:
         """Вычисляет постфиксное выражение с использованием констант."""
         return _evaluate_rpn(items, self._constants)
 
     def const_decl(self, items: list[Any]) -> _ConstDeclItem:
         """Регистрирует объявление константы в таблице символов."""
         name = str(items[0])
-        value: ConfigValue = items[1]
+        value: CONFIG_VALUE = items[1]
         if name in self._constants:
             raise ConfigSemanticError(
                 f"Повторное объявление константы '{name}'."
@@ -203,10 +203,10 @@ class ConfigTransformer(Transformer[Token, Any]):
         self._constants[name] = value
         return _ConstDeclItem(name=name, value=value)
 
-    def start(self, items: list[Any]) -> dict[str, ConfigValue]:
+    def start(self, items: list[Any]) -> dict[str, CONFIG_VALUE]:
         """Собирает итоговый словарь конфигурации из всех инструкций."""
-        result: dict[str, ConfigValue] = {}
-        unnamed: list[ConfigValue] = []
+        result: dict[str, CONFIG_VALUE] = {}
+        unnamed: list[CONFIG_VALUE] = []
         for item in items:
             if isinstance(item, _ConstDeclItem):
                 result[item.name] = item.value
@@ -219,7 +219,7 @@ class ConfigTransformer(Transformer[Token, Any]):
         return result
 
 
-def evaluate_config(tree: Tree[Token]) -> dict[str, ConfigValue]:
+def evaluate_config(tree: Tree[Token]) -> dict[str, CONFIG_VALUE]:
     """Выполняет трансформацию и вычисление дерева разбора Lark."""
     transformer = ConfigTransformer()
     try:
@@ -230,7 +230,7 @@ def evaluate_config(tree: Tree[Token]) -> dict[str, ConfigValue]:
         raise ConfigSemanticError(f"Ошибка вычисления: {exc.orig_exc}") from exc
 
 
-def evaluate_source(text: str) -> dict[str, ConfigValue]:
+def evaluate_source(text: str) -> dict[str, CONFIG_VALUE]:
     """Выполняет разбор и вычисление конфигурации из исходного текста."""
     tree = parse_config(text)
     return evaluate_config(tree)

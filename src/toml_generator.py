@@ -2,7 +2,7 @@
 
 import math
 
-from src.evaluator import ConfigValue, evaluate_source
+from src.evaluator import CONFIG_VALUE, evaluate_source
 
 ZERO_VALUE = 0.0
 
@@ -16,7 +16,7 @@ def _format_float(value: float) -> str:
     return repr(value)
 
 
-def _format_value(value: ConfigValue) -> str:
+def _format_value(value: CONFIG_VALUE) -> str:
     """Рекурсивно сериализует число или вложенный массив в синтаксис TOML."""
     if isinstance(value, list):
         formatted_items = [_format_value(item) for item in value]
@@ -24,7 +24,7 @@ def _format_value(value: ConfigValue) -> str:
     return _format_float(value)
 
 
-def dump_toml(data: dict[str, ConfigValue]) -> str:
+def dump_toml(data: dict[str, CONFIG_VALUE]) -> str:
     """Преобразует словарь конфигурации в текст формата TOML."""
     lines = [
         f"{key} = {_format_value(value)}"
