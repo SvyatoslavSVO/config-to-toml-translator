@@ -9,7 +9,8 @@ const_decl: "def" NAME "=" value
       | array
       | const_expr
 
-array: "(" [value ("," value)*] ")"
+array: "(" ")"
+     | "(" value ("," value)* ")"
 
 const_expr: "$" expr_item+ "$"
 

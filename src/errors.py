@@ -34,3 +34,7 @@ class ConfigSyntaxError(ConfigTranslatorError):
         if column is None:
             return f"Строка {line}: "
         return f"Строка {line}, столбец {column}: "
+
+
+class ConfigSemanticError(ConfigTranslatorError):
+    """Исключение, возникающее при семантической ошибке вычисления."""
