@@ -28,7 +28,7 @@ FUNC_MIN = "min()"
 
 
 @dataclass(frozen=True)
-class _ConstDeclItem:
+class ConstDeclItem:
     """Внутреннее представление объявленной константы."""
 
     name: str
@@ -36,7 +36,7 @@ class _ConstDeclItem:
 
 
 @dataclass(frozen=True)
-class _ExprToken:
+class ExprToken:
     """Элемент постфиксного выражения для стекового вычислителя."""
 
     kind: str
@@ -114,7 +114,7 @@ def _apply_extrema_func(stack: list[CONFIG_VALUE], func_name: str) -> None:
 
 
 def _evaluate_rpn(
-    tokens: list[_ExprToken],
+    tokens: list[ExprToken],
     constants: dict[str, CONFIG_VALUE],
 ) -> CONFIG_VALUE:
     """Вычисляет постфиксное выражение на стеке и возвращает результат."""
@@ -156,43 +156,43 @@ class ConfigTransformer(Transformer[Token, Any]):
         """Преобразует узел массива в список Python."""
         return list(items)
 
-    def expr_number(self, items: list[Token]) -> _ExprToken:
+    def expr_number(self, items: list[Token]) -> ExprToken:
         """Создает числовой элемент постфиксного выражения."""
-        return _ExprToken("number", float(str(items[0])))
+        return ExprToken("number", float(str(items[0])))
 
-    def expr_name(self, items: list[Token]) -> _ExprToken:
+    def expr_name(self, items: list[Token]) -> ExprToken:
         """Создает ссылочный элемент имени константы."""
-        return _ExprToken("name", str(items[0]))
+        return ExprToken("name", str(items[0]))
 
-    def expr_add(self, _items: list[Token]) -> _ExprToken:
+    def expr_add(self, _items: list[Token]) -> ExprToken:
         """Создает оператор сложения."""
-        return _ExprToken("op", OP_ADD)
+        return ExprToken("op", OP_ADD)
 
-    def expr_sub(self, _items: list[Token]) -> _ExprToken:
+    def expr_sub(self, _items: list[Token]) -> ExprToken:
         """Создает оператор вычитания."""
-        return _ExprToken("op", OP_SUB)
+        return ExprToken("op", OP_SUB)
 
-    def expr_mul(self, _items: list[Token]) -> _ExprToken:
+    def expr_mul(self, _items: list[Token]) -> ExprToken:
         """Создает оператор умножения."""
-        return _ExprToken("op", OP_MUL)
+        return ExprToken("op", OP_MUL)
 
-    def expr_div(self, _items: list[Token]) -> _ExprToken:
+    def expr_div(self, _items: list[Token]) -> ExprToken:
         """Создает оператор деления."""
-        return _ExprToken("op", OP_DIV)
+        return ExprToken("op", OP_DIV)
 
-    def expr_max(self, _items: list[Token]) -> _ExprToken:
+    def expr_max(self, _items: list[Token]) -> ExprToken:
         """Создает вызов функции max()."""
-        return _ExprToken("func", FUNC_MAX)
+        return ExprToken("func", FUNC_MAX)
 
-    def expr_min(self, _items: list[Token]) -> _ExprToken:
+    def expr_min(self, _items: list[Token]) -> ExprToken:
         """Создает вызов функции min()."""
-        return _ExprToken("func", FUNC_MIN)
+        return ExprToken("func", FUNC_MIN)
 
-    def const_expr(self, items: list[_ExprToken]) -> CONFIG_VALUE:
+    def const_expr(self, items: list[ExprToken]) -> CONFIG_VALUE:
         """Вычисляет постфиксное выражение с использованием констант."""
         return _evaluate_rpn(items, self._constants)
 
-    def const_decl(self, items: list[Any]) -> _ConstDeclItem:
+    def const_decl(self, items: list[Any]) -> ConstDeclItem:
         """Регистрирует объявление константы в таблице символов."""
         name = str(items[0])
         value: CONFIG_VALUE = items[1]
@@ -201,14 +201,14 @@ class ConfigTransformer(Transformer[Token, Any]):
                 f"Повторное объявление константы '{name}'."
             )
         self._constants[name] = value
-        return _ConstDeclItem(name=name, value=value)
+        return ConstDeclItem(name=name, value=value)
 
     def start(self, items: list[Any]) -> dict[str, CONFIG_VALUE]:
         """Собирает итоговый словарь конфигурации из всех инструкций."""
         result: dict[str, CONFIG_VALUE] = {}
         unnamed: list[CONFIG_VALUE] = []
         for item in items:
-            if isinstance(item, _ConstDeclItem):
+            if isinstance(item, ConstDeclItem):
                 result[item.name] = item.value
             else:
                 unnamed.append(item)
